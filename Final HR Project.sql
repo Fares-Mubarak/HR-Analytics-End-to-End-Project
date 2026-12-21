@@ -34,7 +34,8 @@ WITH Workforce_Overview AS (
 SELECT
 COUNT(*) AS Total_Employees,
 COUNT(CASE WHEN Status = 'ACTIVE' THEN 1 END) AS Active_Employees,
-COUNT(CASE WHEN Status != 'ACTIVE' THEN 1 END) AS Total_Leavers,
+COUNT(CASE WHEN Status IS NULL THEN 1 END) AS Unknown_Status_Rows,
+COUNT(CASE WHEN Status <> 'ACTIVE' THEN 1 END) AS Total_Leavers,
 COUNT(CASE WHEN Status = 'TERMINATED' THEN 1 END) AS Terminated_Employees,
 COUNT(CASE WHEN Status = 'RESIGNED' THEN 1 END) AS Resigned_Employees,
 COUNT(CASE WHEN Status = 'RETIRED' THEN 1 END) AS Retired_Employees
@@ -42,12 +43,12 @@ FROM employee
 )
 
 SELECT *,
-ROUND(Total_Leavers * 1.0 / Total_Employees * 100, 2) AS Attrition_Rate
+ROUND(Total_Leavers * 1.0 / NULLIF(Total_Employees, 0) * 100, 2) AS Nonactive_Share_Pct
 FROM Workforce_Overview;
 /*
 Key Findings:
 
-Attrition Rate exceeded 10%
+Recorded nonactive share exceeded 10% in the snapshot
 Majority of exits are voluntary resignations
 Retirements represent a very small percentage
 */
@@ -58,7 +59,7 @@ SELECT
 Performance_Rating,
 COUNT(*) AS Total_Employees,
 COUNT(CASE WHEN Status = 'ACTIVE' THEN 1 END) AS Active_Employees,
-COUNT(CASE WHEN Status != 'ACTIVE' THEN 1 END) AS Total_Leavers,
+COUNT(CASE WHEN Status <> 'ACTIVE' THEN 1 END) AS Total_Leavers,
 ROUND(AVG(Salary), 2) AS Avg_Salary
 FROM employee
 GROUP BY Performance_Rating
@@ -76,7 +77,7 @@ SELECT
     Work_Mode,
     COUNT(*) AS Total_Employees,
     ROUND(AVG(Salary), 2) AS Avg_Salary,
-    ROUND(COUNT(CASE WHEN Status != 'Active' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Attrition_Rate,
+    ROUND(COUNT(CASE WHEN Status <> 'ACTIVE' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Nonactive_Share_Pct,
     ROUND(COUNT(CASE WHEN Performance_Rating = 'Excellent' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Excellent_Rate,
     ROUND(COUNT(CASE WHEN Performance_Rating = 'Needs Improvement' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS NeedsImprovement_Rate
 FROM employee
@@ -94,7 +95,7 @@ Flexibility appears strongly connected to retention
 SELECT
     Department,
     COUNT(*) AS Total_Employees,
-    ROUND(COUNT(CASE WHEN Status != 'Active' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Attrition_Rate,
+    ROUND(COUNT(CASE WHEN Status <> 'ACTIVE' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Nonactive_Share_Pct,
     ROUND(AVG(Salary), 2) AS Avg_Salary,
     ROUND(COUNT(CASE WHEN Performance_Rating = 'Excellent' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Excellent_Rate,
     ROUND(COUNT(CASE WHEN Performance_Rating = 'Needs Improvement' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS NeedsImprovement_Rate
@@ -115,7 +116,7 @@ SELECT
     COUNT(*) AS Total_Employees,
     ROUND(AVG(Salary), 2) AS Avg_Salary,
     ROUND(COUNT(CASE WHEN Performance_Rating = 'Excellent' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Excellent_Rate,
-    ROUND(COUNT(CASE WHEN Status != 'ACTIVE' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Attrition_Rate
+    ROUND(COUNT(CASE WHEN Status <> 'ACTIVE' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Nonactive_Share_Pct
 FROM employee
 GROUP BY Job_Level
 ORDER BY Avg_Salary DESC;
@@ -164,10 +165,10 @@ SELECT
     Country,
     COUNT(*) AS Total_Employees,
     ROUND(AVG(Salary), 2) AS Avg_Salary,
-    ROUND(COUNT(CASE WHEN Status != 'ACTIVE' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Attrition_Rate,
-    ROUND(COUNT(CASE WHEN Performance_Rating = 'Needs Improvement' THEN 1 END) * 1.0 
+    ROUND(COUNT(CASE WHEN Status <> 'ACTIVE' THEN 1 END) * 1.0 / COUNT(*) * 100, 2) AS Nonactive_Share_Pct,
+    ROUND(COUNT(CASE WHEN Performance_Rating = 'Needs Improvement' THEN 1 END) * 1.0
         / COUNT(*) * 100, 2) AS NeedsImprovement_Rate,
-    ROUND(COUNT(CASE WHEN Performance_Rating = 'Excellent' THEN 1 END) * 1.0 
+    ROUND(COUNT(CASE WHEN Performance_Rating = 'Excellent' THEN 1 END) * 1.0
         / COUNT(*) * 100, 2) AS Excellent_Rate
     from employee
     GROUP BY Country
@@ -184,9 +185,9 @@ SELECT TOP 10
     Job_Title,
     COUNT(*) AS Total_Employees,
     ROUND(AVG(Salary), 2) AS Avg_Salary,
-    ROUND(COUNT(CASE WHEN Performance_Rating = 'Needs Improvement' THEN 1 END) * 1.0 
+    ROUND(COUNT(CASE WHEN Performance_Rating = 'Needs Improvement' THEN 1 END) * 1.0
         / COUNT(*) * 100, 2) AS NeedsImprovement_Rate,
-    ROUND(COUNT(CASE WHEN Performance_Rating = 'Excellent' THEN 1 END) * 1.0 
+    ROUND(COUNT(CASE WHEN Performance_Rating = 'Excellent' THEN 1 END) * 1.0
         / COUNT(*) * 100, 2) AS Excellent_Rate
 FROM employee
 GROUP BY Job_Title
@@ -198,11 +199,11 @@ SELECT
     Experience_Years,
     COUNT(*) AS Total_Employees,
     ROUND(AVG(Salary), 2) AS Avg_Salary,
-    ROUND(COUNT(CASE WHEN Status != 'Active' THEN 1 END) * 1.0 
-          / COUNT(*) * 100, 2) AS Attrition_Rate,
-    ROUND(COUNT(CASE WHEN Performance_Rating = 'Needs Improvement' THEN 1 END) * 1.0 
+    ROUND(COUNT(CASE WHEN Status <> 'ACTIVE' THEN 1 END) * 1.0
+          / COUNT(*) * 100, 2) AS Nonactive_Share_Pct,
+    ROUND(COUNT(CASE WHEN Performance_Rating = 'Needs Improvement' THEN 1 END) * 1.0
           / COUNT(*) * 100, 2) AS NeedsImprovement_Rate,
-    ROUND(COUNT(CASE WHEN Performance_Rating = 'Excellent' THEN 1 END) * 1.0 
+    ROUND(COUNT(CASE WHEN Performance_Rating = 'Excellent' THEN 1 END) * 1.0
           / COUNT(*) * 100, 2) AS Excellent_Rate
 FROM employee
 GROUP BY Experience_Years
@@ -212,13 +213,13 @@ SELECT
     Experience_Years,
     COUNT(*) AS Employees,
     ROUND(
-        COUNT(CASE WHEN Status != 'ACTIVE' THEN 1 END) * 100.0
+        COUNT(CASE WHEN Status <> 'ACTIVE' THEN 1 END) * 100.0
         / COUNT(*),2
-    ) AS Attrition_Rate
+    ) AS Nonactive_Share_Pct
 FROM employee
 WHERE Experience_Years >= 25
 GROUP BY Department, Experience_Years
-ORDER BY Attrition_Rate DESC;
+ORDER BY Nonactive_Share_Pct DESC;
 
 SELECT
     Experience_Years,
@@ -233,9 +234,9 @@ SELECT
     COUNT(*) AS Total_Employees,
     ROUND(AVG(Salary),2) AS Avg_Salary,
     ROUND(
-        COUNT(CASE WHEN Status != 'ACTIVE' THEN 1 END) * 100.0
+        COUNT(CASE WHEN Status <> 'ACTIVE' THEN 1 END) * 100.0
         / COUNT(*),2
-    ) AS Attrition_Rate
+    ) AS Nonactive_Share_Pct
 FROM employee
 GROUP BY Experience_Years
 ORDER BY Experience_Years;
@@ -243,15 +244,18 @@ ORDER BY Experience_Years;
 /*
 Key Findings:
 
-Attrition drops significantly after year 3
+Recorded nonactive share is lower at higher recorded experience in this snapshot
 Early-career retention provides the highest retention ROI
 */
 
 
 -- STAR SCHEMA DESIGN
+-- Run using a SQL Server client that supports GO as a batch separator.
+-- Each view definition must begin its own batch.
 
 -- Dim_Job
-CREATE VIEW Dim_Job AS
+GO
+CREATE OR ALTER VIEW Dim_Job AS
 SELECT 
     ROW_NUMBER() OVER (ORDER BY Department, Job_Title, Job_Level,work_mode) AS Job_ID,
     Job_Title,
@@ -262,7 +266,8 @@ FROM employee
 GROUP BY Department, Job_Title, Job_Level,Work_Mode;
 
 --dim_employee
-CREATE VIEW Dim_Employee AS
+GO
+CREATE OR ALTER VIEW Dim_Employee AS
 SELECT 
     Employee_ID,
     Full_Name,
@@ -272,7 +277,8 @@ SELECT
 FROM employee;
 
 -- Dim_Performance
-CREATE VIEW Dim_Performance AS
+GO
+CREATE OR ALTER VIEW Dim_Performance AS
 SELECT 
     ROW_NUMBER() OVER (ORDER BY Performance_Rating,STATUS) AS Performance_ID,
     Performance_Rating,
@@ -281,7 +287,8 @@ FROM employee
 GROUP BY Performance_Rating,Status;
 
 -- Dim_Location
-CREATE VIEW Dim_Location AS
+GO
+CREATE OR ALTER VIEW Dim_Location AS
 SELECT 
     ROW_NUMBER() OVER (ORDER BY Country, City) AS Location_ID,
     Country,
@@ -290,7 +297,8 @@ FROM employee
 GROUP BY Country, City;
 
 -- Fact_Employee
-CREATE VIEW Fact_Employee AS
+GO
+CREATE OR ALTER VIEW Fact_Employee AS
 SELECT 
     e.Employee_ID,
     j.Job_ID,
@@ -314,5 +322,12 @@ JOIN Dim_Location l
     ON e.Country = l.Country 
     AND e.City = l.City;
 
-select * from Fact_Employee;
-
+GO
+-- Reconcile joins before using the fact view in a report. A mismatch is a diagnostic,
+-- not an instruction to impute missing dimensions or remove source rows.
+SELECT 'source' AS Dataset, COUNT(*) AS Row_Count,
+       COUNT(DISTINCT Employee_ID) AS Distinct_Employee_Count
+FROM dbo.employee
+UNION ALL
+SELECT 'fact_view', COUNT(*), COUNT(DISTINCT Employee_ID)
+FROM dbo.Fact_Employee;
