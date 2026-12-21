@@ -2,7 +2,7 @@
 
 **Business question:** Which employee groups have a higher recorded nonactive share, and where should HR look first before changing onboarding or retention policy?
 
-[SQL model](Final%20HR%20Project.sql) · [Portfolio case study](https://fares-mubarak-portfolio.pages.dev/case-studies/workforce-reporting.html)
+[SQL model](Final%20HR%20Project.sql) · [Portfolio case study](https://fares-mubarak-portfolio.netlify.app/case-studies/workforce-reporting.html)
 
 ## What stood out
 
